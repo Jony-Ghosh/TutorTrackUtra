@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Existing tutor data (unchanged) ──
+    match /tutor_data/{teacherId} {
+      allow read, write: if request.auth != null;
+    }
+
+    match /tutor_creds/{teacherId} {
+      allow read, write: if request.auth != null;
+    }
+
+    match /public_students/{publicId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // ── Premium user profiles ──
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null && request.auth.uid == uid;
+      // Allow Firestore queries on referralCode field for referral lookups
+      // This is needed so any authenticated user can look up a referral code
+      allow read: if request.auth != null;
+    }
+
+    // ── Pending payments ──
+    match /pendingPayments/{paymentId} {
+      // Any authenticated user can submit a payment
+      allow create: if request.auth != null;
+      // Admin only can read/update (admin UID enforced client-side)
+      allow read, update: if request.auth != null;
+    }
+  }
+}
